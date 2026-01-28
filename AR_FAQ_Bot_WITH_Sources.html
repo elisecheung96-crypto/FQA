@@ -1,0 +1,136 @@
+
+<!DOCTYPE html>
+<html lang='vi'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>AR Guidance Bot – with Sources</title>
+<style>
+ body{font-family:Segoe UI,Arial,sans-serif;background:#f5f7f8;margin:0;padding:24px;color:#102a12}
+ .wrap{max-width:980px;margin:0 auto}
+ .card{background:#fff;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.06);padding:22px;margin:14px 0}
+ h1{margin:0 0 6px;color:#0a7d00;font-size:22px}
+ .muted{color:#5c6a64;font-size:12px;margin:0 0 16px}
+ .search{width:100%;padding:12px 14px;border:1px solid #c8d6cf;border-radius:10px;margin:8px 0 16px}
+ .pill{display:inline-block;font-size:12px;padding:4px 8px;border-radius:999px;margin-right:6px}
+ .pill.sec{background:#e6f6ec;color:#0a7d00;border:1px solid #b7e0c4}
+ .pill.kw{background:#eef3f5;color:#2a4a3b;border:1px solid #d6e3dc}
+ .item{border:1px solid #e3eee7;border-radius:12px;padding:14px;margin:10px 0;background:#fbfffc}
+ .q{font-weight:700;color:#0b5b21;margin-bottom:6px}
+ .ans{line-height:1.6}
+ .src{margin-top:10px}
+ .src a{color:#0a7d00;text-decoration:none;border-bottom:1px dotted #0a7d00}
+ .src a:hover{border-bottom-style:solid}
+ .chips{margin:8px 0}
+ footer{margin-top:10px;font-size:12px;color:#5c6a64}
+</style>
+</head>
+<body>
+<div class='wrap'>
+  <div class='card'>
+    <h1>🤖 AR Manager – Full Guidance Bot (with Sources)</h1>
+    <p class='muted'>Nhập từ khóa để tìm (vd: <em>BSAR, rebate, RPM</em>). Mỗi kết quả hiển thị <strong>Section</strong> và <strong>Source</strong> (đường link).</p>
+    <input id='q' class='search' placeholder='Tìm kiếm nội dung... (ví dụ: bsar, deposit, kpmg)' onkeyup='doSearch()'>
+    <div id='list'></div>
+    <footer>© HEINEKEN internal FAQ demo. Không đưa dữ liệu nhạy cảm vào bản public.</footer>
+  </div>
+</div>
+
+<script>
+// Data: add section (sec) and source url (s)
+const items = [
+  {q:"1. Do we have any unsubstantiated balances on our Balance Sheet?",
+   a:"A clean balance sheet reflects financial health and builds trust. All accounts must be fully reconciled and reviewed by year-end. Unsubstantiated amounts older than 3 months should be written off unless justified. Consult RAP if unreconciled > €10M or write-offs > €2M.",
+   sec:"Balance Sheet / BSAR",
+   s:"BSAR guidance (Knowledge Portal)",
+   href:"https://heiway.sharepoint.com/sites/HEA-POR-PCIKnowledgePortal/SitePages/Balance-Sheet.aspx",
+   kw:"bsar balance sheet unreconciled unsubstantiated write-off"},
+
+  {q:"2. Did we update our best estimate of volume-related discounts?",
+   a:"Conditional rebates must be accrued when probable and measurable. Example: €10/hl at 500hl plus another €10/hl at 1000hl. If revised forecast shows >1000hl, accrue €20/hl for remaining periods.",
+   sec:"Revenue / Accruals",
+   s:"Volume discount accrual (policy snippet)",
+   href:"https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement", // placeholder external if internal doc absent
+   kw:"rebate volume discount accrual sales threshold"},
+
+  {q:"3. Have we reviewed bad debt provisioning rates?",
+   a:"Provisioning rates must be reviewed at least annually and reflect historical default rates plus forward-looking information (macroeconomic trends, customer risk shifts).",
+   sec:"AR / IFRS 9 ECL",
+   s:"Financial assets & liabilities (IFRS 9) – STAR",
+   href:"https://heiway.sharepoint.com/sites/HEA-APS-SCAN/Accounting%20Policies/Pages/Financial-instruments-IFRS9.aspx",
+   kw:"bad debt ecl ifrs9 provisioning expected credit loss"},
+
+  {q:"4. Have we recorded restructuring provisions timely and completely?",
+   a:"Recognise a restructuring provision only when STAR criteria are met; measure best estimate of obligation (often bottom-up per employee). Apply discounting; costs typically EIA.",
+   sec:"Provisions & Contingencies",
+   s:"STAR – Provisions and contingencies",
+   href:"https://heiway.sharepoint.com/sites/HEA-APS-SCAN/Accounting%20Policies/Pages/Provisions-and-contingencies.aspx",
+   kw:"restructuring provision eia discounting"},
+
+  {q:"5. Did we record RPM deposit value increases correctly?",
+   a:"If deposit value increases and returns cannot be separated by old/new rates, remeasure the liability through P&L for items already in market. RAP consultation required. Not EIA.",
+   sec:"RPM – Deposit",
+   s:"STAR – Returnable Packaging Materials (section 7.3.2)",
+   href:"https://heiway.sharepoint.com/sites/HEA-APS-SCAN/Accounting%20Policies/Pages/Returnable-Packaging-Materials.aspx",
+   kw:"rpm deposit liability increase remeasurement"},
+
+  {q:"6. Have we assessed useful life of RPM assets and deposit liability?",
+   a:"Annually validate useful life (market loss, site loss, circulation time). Validate deposit liability with Supply Chain. Consult RAP if useful-life delta > €2m or deposit variance > €1m.",
+   sec:"RPM – Useful life & Liability",
+   s:"SC Knowledge Center – Return Process Standard",
+   href:"https://heiway.sharepoint.com/sites/SC-KnowledgeCenter/Public/Forms/AllDocumentSets.aspx",
+   kw:"rpm useful life site loss market loss circulation time"},
+
+  {q:"7. Have we considered climate change impact on PP&E?",
+   a:"Review useful lives & residual values for climate drivers: earlier plant closure, regulation limits, switch to green energy, lower resale value. If useful life ↓ → accelerate depreciation.",
+   sec:"PP&E – Climate",
+   s:"Accounting impact of climate change (Guidance)",
+   href:"https://heiway.sharepoint.com/sites/HEA-APS-SCAN/News/PublishingImages/Pages/Accounting-impact-of-climate-change/Accounting%20Impact%20of%20Climate%20Change%20-%2012%20Questions.pdf",
+   kw:"climate ppe depreciation residual useful life"},
+
+  {q:"8. Have we reviewed aged AUC projects?",
+   a:"Start depreciation when the asset is READY FOR USE (not when business starts using). Ensure timely transfer out of AUC.",
+   sec:"PP&E – AUC",
+   s:"STAR – PP&E policy",
+   href:"https://heiway.sharepoint.com/sites/HEA-APS-SCAN/Accounting%20Policies/Pages/Property-plant-and-equipment.aspx",
+   kw:"auc ready for use capitalization ppe"},
+
+  {q:"9. Have we updated off‑balance sheet commitments?",
+   a:"Disclose contractual obligations (raw materials, marketing, PP&E orders) in CIL spec 2023M; HGP-signed contracts excluded to avoid double count.",
+   sec:"Disclosures – Commitments",
+   s:"STAR – Off-balance sheet commitments",
+   href:"https://heiway.sharepoint.com/sites/HEA-APS-SCAN/Accounting%20Policies/Pages/Off-balance-sheet-commitments.aspx",
+   kw:"off balance cil commitments disclosure"},
+
+  {q:"10. Did we align year‑end planning with auditors?",
+   a:"Align planning, deliverables, and deadlines to meet Feb consolidation. KPMG local teams to submit by 19 Jan 2026.",
+   sec:"Audit – Year end",
+   s:"Year-end planning guidance",
+   href:"https://heiway.sharepoint.com/", // placeholder to intranet planning page if any
+   kw:"audit planning kpmg deadline year end"}
+];
+
+function doSearch(){
+  const key=(document.getElementById('q').value||'').toLowerCase().trim();
+  const host=document.getElementById('list');
+  host.innerHTML='';
+  if(!key){return}
+  const res=items.filter(x=> (x.kw+" "+x.q+" "+x.a+" "+x.sec).toLowerCase().includes(key));
+  if(res.length===0){host.innerHTML='<div class="muted">Không có kết quả phù hợp.</div>';return}
+  res.forEach(x=>{
+    const div=document.createElement('div');
+    div.className='item';
+    div.innerHTML = `
+      <div class='q'>${x.q}</div>
+      <div class='chips'>
+        <span class='pill sec'>Section: ${x.sec}</span>
+      </div>
+      <div class='ans'>${x.a}</div>
+      <div class='src'>Source: <a href='${x.href}' target='_blank' rel='noopener'>${x.s}</a></div>
+    `;
+    host.appendChild(div);
+  });
+}
+</script>
+</body>
+</html>
